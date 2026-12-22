@@ -7,7 +7,7 @@
   }
 
   .search-btn:hover {
-    background-color: #fe424d;
+    background-color: #e63946;
     color: #fff;
   }
 
@@ -43,6 +43,7 @@
             class="form-control me-2 search-inp"
             type="search"
             name="q"
+            value="<%= typeof searchQuery !== 'undefined' ? searchQuery : '' %>"
             placeholder="Search destinations"
             aria-label="Search"
           />

@@ -1,88 +1,106 @@
 <% layout("/layouts/boilerplate" )%>
 
 <style>
-      #filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-}
+  #filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
 
-.filter {
-  text-align: center;
-  margin-right: 2rem;
-  margin-top: 2rem;
-  opacity: 0.7;
-}
+  .filter {
+    text-align: center;
+    margin-right: 1.75rem;
+    margin-top: 1.5rem;
+    padding-bottom: 0.35rem;
+    opacity: 0.7;
+    color: #222222;
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+    transition: opacity 0.15s ease, border-color 0.15s ease;
+  }
 
-.filter:hover {
-  opacity: 1;
-  cursor: pointer;
-}
+  .filter:hover {
+    opacity: 1;
+    cursor: pointer;
+    color: #222222;
+    border-bottom-color: #dddddd;
+  }
 
-.filter p {
-  font-size: 0.8rem;
-}
+  .filter.active {
+    opacity: 1;
+    border-bottom-color: #222222;
+    font-weight: 600;
+  }
 
-.tax-info {
-  display: none;
-}
+  .filter p {
+    font-size: 0.8rem;
+    margin-bottom: 0;
+  }
 
-.tax-toggle {
-  border: 1px solid black;
-  border-radius: 1rem;
-  height: 3.25rem;
-  padding: 1rem;
-  margin-left: 2rem;
-  display: flex;
-  align-items: center;
-}
+  .tax-info {
+    display: none;
+  }
+
+  .tax-toggle {
+    border: 1px solid #222222;
+    border-radius: 1rem;
+    height: 3.25rem;
+    padding: 1rem;
+    margin-left: auto;
+    margin-top: 1rem;
+    display: flex;
+    align-items: center;
+  }
+
+  .active-filter-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-top: 1rem;
+    padding: 0.65rem 1rem;
+    background-color: #f7f7f7;
+    border-radius: 0.75rem;
+    font-size: 0.95rem;
+  }
+
+  .no-listings-state {
+    text-align: center;
+    padding: 3rem 1rem;
+  }
 </style>
 
-    <div id="filters">
-  <div class="filter">
-    <div><i class="fa-solid fa-fire"></i></div>
-    <p>Trending</p>
-  </div>
-  <div class="filter">
-    <div><i class="fa-solid fa-bed"></i></div>
-    <p>Rooms</p>
-  </div>
-  <div class="filter">
-    <div><i class="fa-solid fa-mountain-city"></i></div>
-    <p>Iconic Cities</p>
-  </div>
-  <div class="filter">
-    <div><i class="fa-solid fa-mountain"></i></div>
-    <p>Mountains</p>
-  </div>
-  <div class="filter">
-    <div><i class="fa-brands fa-fort-awesome"></i></div>
-    <p>Castles</p>
-  </div>
-  <div class="filter">
-    <div><i class="fa-solid fa-person-swimming"></i></div>
-    <p>Amazing Pools</p>
-  </div>
-  <div class="filter">
-    <div><i class="fa-solid fa-campground"></i></div>
-    <p>Camping</p>
-  </div>
-  <div class="filter">
-    <div><i class="fa-solid fa-cow"></i></div>
-    <p>Farms</p>
-  </div>
-  <div class="filter">
-    <div><i class="fa-regular fa-snowflake"></i></div>
-    <p>Arctic</p>
-  </div>
-  <div class="filter">
-    <div><i class="fa-solid fa-igloo"></i></div>
-    <p>Domes</p>
-  </div>
-  <div class="filter">
-    <div><i class="fa-solid fa-ship"></i></div>
-    <p>Boats</p>
-  </div>
+<%
+  const filters = [
+    { name: "Trending", icon: "fa-solid fa-fire" },
+    { name: "Rooms", icon: "fa-solid fa-bed" },
+    { name: "Iconic Cities", icon: "fa-solid fa-mountain-city" },
+    { name: "Mountains", icon: "fa-solid fa-mountain" },
+    { name: "Castles", icon: "fa-brands fa-fort-awesome" },
+    { name: "Amazing Pools", icon: "fa-solid fa-person-swimming" },
+    { name: "Camping", icon: "fa-solid fa-campground" },
+    { name: "Farms", icon: "fa-solid fa-cow" },
+    { name: "Arctic", icon: "fa-regular fa-snowflake" },
+    { name: "Domes", icon: "fa-solid fa-igloo" },
+    { name: "Boats", icon: "fa-solid fa-ship" },
+  ];
+  const currentCategory = typeof activeCategory !== "undefined" ? activeCategory : "";
+  const currentSearch = typeof searchQuery !== "undefined" ? searchQuery : "";
+%>
+
+<div id="filters">
+  <% for (let filter of filters) { %>
+    <% const isActive = currentCategory === filter.name; %>
+    <a
+      href="<%= isActive ? '/listings' : '/listings?category=' + encodeURIComponent(filter.name) %>"
+      class="filter <%= isActive ? 'active' : '' %>"
+      aria-current="<%= isActive ? 'true' : 'false' %>"
+    >
+      <div><i class="<%= filter.icon %>"></i></div>
+      <p><%= filter.name %></p>
+    </a>
+  <% } %>
 
   <div class="tax-toggle">
     <div class="form-check-reverse form-switch">
@@ -99,6 +117,22 @@
   </div>
 </div>
 
+<% if (currentSearch || currentCategory) { %>
+  <div class="active-filter-bar">
+    <span>
+      Showing <b><%= allListings.length %></b> <%= allListings.length === 1 ? "stay" : "stays" %><% if (currentCategory) { %> in <b><%= currentCategory %></b><% } %><% if (currentSearch) { %> matching "<b><%= currentSearch %></b>"<% } %>
+    </span>
+    <a href="/listings" class="btn btn-sm btn-outline-dark">Clear filter</a>
+  </div>
+<% } %>
+
+<% if (allListings.length === 0) { %>
+  <div class="no-listings-state">
+    <h4>No listings found</h4>
+    <p class="text-muted">Try another search term or browse a different category.</p>
+    <a href="/listings" class="btn btn-dark">Show all listings</a>
+  </div>
+<% } else { %>
 <div class="row row-cols-lg-3 row-cols-md-3 row-cols-sm-1 mt-3">
   <% for(let listing of allListings) { %>
     <a href="/listings/<%= listing._id %>" class="listing-link">
@@ -116,6 +150,7 @@
   </a>  
   <% } %>
 </div>
+<% } %>
      
 <script>
   let taxSwitch = document.getElementById("flexSwitchCheckDefault");

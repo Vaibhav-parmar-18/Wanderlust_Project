@@ -46,6 +46,18 @@
         <input name="listing[location]" value="<%= listing.location %>" type="text" class="form-control" required/>
         <div class="invalid-feedback">Location should be valid</div>             
      </div>
+
+      <div class="mb-3">
+        <label for="category" class="form-label">Category</label>
+        <select name="listing[category]" id="category" class="form-select">
+          <option value="">Select a category</option>
+          <% for (let category of categories) { %>
+            <option value="<%= category %>" <%= listing.category === category ? "selected" : "" %>>
+              <%= category %>
+            </option>
+          <% } %>
+        </select>
+      </div>
       
       <button class="btn btn-dark edit-btn mt-3">Edit</button>
     </form> 

@@ -84,6 +84,8 @@ app.use((req, res, next) => {
   res.locals.success = req.flash("success");
   res.locals.error = req.flash("error");
   res.locals.currUser = req.user;
+  res.locals.searchQuery = typeof req.query.q === "string" ? req.query.q.trim() : "";
+  res.locals.activeCategory = typeof req.query.category === "string" ? req.query.category.trim() : "";
   next();
 });
 

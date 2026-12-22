@@ -1,16 +1,90 @@
 const { response } = require("express");
 const Listing = require("../models/listing.js");
+const { CATEGORIES } = require("../utils/categories.js");
 const mbxGeocoding = require('@mapbox/mapbox-sdk/services/geocoding');
 const mapToken = process.env.MAP_TOKEN;
 const geocodingClient = mbxGeocoding({ accessToken: mapToken });
 
+const CATEGORY_KEYWORDS = {
+  Trending: /beach|villa|luxury|resort|paradise|island|penthouse|oasis|retreat/i,
+  Rooms: /room|loft|apartment|brownstone|cottage|studio|suite|house|bungalow/i,
+  "Iconic Cities": /new york|tokyo|amsterdam|london|paris|miami|los angeles|boston|dubai|florence|city|downtown|urban/i,
+  Mountains: /mountain|aspen|banff|alps|verbier|montana|new hampshire|lake tahoe|rockies|cabin|chalet|highlands|hills/i,
+  Castles: /castle|fort|palace|royal|manor|estate/i,
+  "Amazing Pools": /pool|infinity|oasis|villa|bungalow|maldives|bali|phuket|cancun|mykonos/i,
+  Camping: /camp|tent|safari|serengeti|treehouse|forest|nature|lodge|outdoors/i,
+  Farms: /farm|ranch|cotswolds|countryside|vineyard|tuscany|rural|barn/i,
+  Arctic: /arctic|ski|snow|alps|verbier|aspen|chalet|winter|ice|glacier/i,
+  Domes: /dome|igloo|bubble|geodesic|pod|yurt/i,
+  Boats: /boat|yacht|ship|houseboat|canal|lake|island|ocean|maldives|greece|coast|beachfront/i,
+};
+
+function escapeRegex(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 module.exports.index = async (req, res) => {
-  const allListings = await Listing.find({});
-  res.render("listings/index.ejs", { allListings });
+  const searchQuery = typeof req.query.q === "string" ? req.query.q.trim() : "";
+  const rawCategory = typeof req.query.category === "string" ? req.query.category.trim() : "";
+  const matchedCategory = CATEGORIES.find(
+    (c) => c.toLowerCase() === rawCategory.toLowerCase()
+  );
+
+  const filterConditions = [];
+
+  if (searchQuery) {
+    const safeRegex = new RegExp(escapeRegex(searchQuery), "i");
+    filterConditions.push({
+      $or: [
+        { title: safeRegex },
+        { location: safeRegex },
+        { country: safeRegex },
+        { description: safeRegex },
+        { category: safeRegex },
+      ],
+    });
+  }
+
+  if (matchedCategory) {
+    const fallbackRegex = CATEGORY_KEYWORDS[matchedCategory];
+    filterConditions.push({
+      $or: [
+        { category: matchedCategory },
+        {
+          $and: [
+            {
+              $or: [
+                { category: { $exists: false } },
+                { category: null },
+                { category: "" },
+              ],
+            },
+            {
+              $or: [
+                { title: fallbackRegex },
+                { description: fallbackRegex },
+                { location: fallbackRegex },
+                { country: fallbackRegex },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+  } else if (rawCategory && rawCategory.toLowerCase() !== "all") {
+    filterConditions.push({ category: rawCategory });
+  }
+
+  const query = filterConditions.length > 0 ? { $and: filterConditions } : {};
+  const allListings = await Listing.find(query);
+  const activeCategory =
+    matchedCategory || (rawCategory.toLowerCase() !== "all" ? rawCategory : "");
+
+  res.render("listings/index.ejs", { allListings, searchQuery, activeCategory });
 };
 
 module.exports.renderNewForm = (req, res) => {
-  res.render("listings/new.ejs");
+  res.render("listings/new.ejs", { categories: CATEGORIES });
 };
 
 module.exports.showListing = async (req, res) => {
@@ -38,7 +112,11 @@ module.exports.createListing = async (req, res) => {
 
   let url = req.file.path;
   let filename = req.file.filename;
-  const newListing = new Listing(req.body.listing);
+  const listingData = { ...req.body.listing };
+  if (!listingData.category) {
+    delete listingData.category;
+  }
+  const newListing = new Listing(listingData);
   newListing.owner = req.user._id;
   newListing.image = { url, filename };
 
@@ -59,12 +137,18 @@ module.exports.renderEditForm = async (req, res) => {
   }
   let originalImageUrl = listing.image.url;
   originalImageUrl = originalImageUrl.replace("/upload", "/upload/w_250");
-  res.render("listings/edit.ejs", { listing, originalImageUrl });
+  res.render("listings/edit.ejs", { listing, originalImageUrl, categories: CATEGORIES });
 };
 
 module.exports.updateListing = async (req, res) => {
     let { id } = req.params;
-    let listing = await Listing.findByIdAndUpdate(id, { ...req.body.listing });
+    const updateData = { ...req.body.listing };
+    let updateQuery = updateData;
+    if (updateData.category === "") {
+      delete updateData.category;
+      updateQuery = { $set: updateData, $unset: { category: 1 } };
+    }
+    let listing = await Listing.findByIdAndUpdate(id, updateQuery);
     
     if(typeof req.file !== "undefined") {
       let url = req.file.path;
